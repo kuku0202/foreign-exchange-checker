@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/images/favicon-32x32.png">
+
+  <link rel="stylesheet" href="./styles/reset.css">
+  <link rel="stylesheet" href="./styles/tokens.css">
+  <link rel="stylesheet" href="./styles/base.css">
+  <link rel="stylesheet" href="./styles/layout.css">
+  <link rel="stylesheet" href="./styles/components.css">
+
+  <!-- Chart.js (UMD global) — single allowed third-party dependency, no build step -->
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <title>Frontend Mentor | FX Checker</title>
+</head>
+<body>
+
+<!-- Screen-reader live region for dynamic announcements -->
+<p id="sr-status" class="sr-only" aria-live="polite"></p>
+
+<!-- ============ Header ============ -->
+<header class="app-header">
+  <a class="brand" href="/" aria-label="FX Checker home">
+    <img src="./assets/images/logo.svg" alt="FX Checker" width="140" height="28">
+  </a>
+  <p class="app-header__meta">
+    <span id="currency-count" data-count>–</span> Currencies · EOD · ECB data
+  </p>
+</header>
+
+<!-- ============ Live markets ticker ============ -->
+<section class="ticker" aria-label="Live markets">
+  <span class="ticker__label">Live markets</span>
+  <div class="ticker__viewport">
+    <ul class="ticker__list" id="ticker-list" aria-live="off">
+      <!-- Dynamic: scrolling currency pairs, each with rate and 24h change -->
+    </ul>
+  </div>
+</section>
+
+<main class="page">
+
+  <!-- ============ Converter ============ -->
+  <form class="converter" id="converter" novalidate>
+    <h1 class="converter__title">Check the rate</h1>
+
+    <div class="converter__grid">
+      <!-- Send -->
+      <div class="money money--send">
+        <label class="money__label" for="send-amount">Send</label>
+        <div class="money__row">
+          <input class="money__input" id="send-amount" name="send-amount"
+                 type="text" inputmode="decimal" autocomplete="off"
+                 value="1,000" aria-describedby="rate-line">
+          <button class="ccy" type="button" id="send-currency"
+                  aria-haspopup="dialog" aria-expanded="false">
+            <img class="ccy__flag" alt="" width="20" height="20">
+            <span class="ccy__code">USD</span>
+            <img class="ccy__caret" src="./assets/images/icon-chevron-down.svg" alt="" width="12" height="12">
+          </button>
+        </div>
+      </div>
+
+      <!-- Swap -->
+      <button class="swap" type="button" id="swap" aria-label="Swap send and receive currencies">
+        <img src="./assets/images/icon-exchange.svg" alt="" width="20" height="20">
+      </button>
+
+      <!-- Receive -->
+      <div class="money money--receive">
+        <span class="money__label" id="receive-label">Receive</span>
+        <div class="money__row">
+          <output class="money__input money__input--out" id="receive-amount"
+                  for="send-amount" aria-labelledby="receive-label">0.00</output>
+          <button class="ccy" type="button" id="receive-currency"
+                  aria-haspopup="dialog" aria-expanded="false">
+            <img class="ccy__flag" alt="" width="20" height="20">
+            <span class="ccy__code">EUR</span>
+            <img class="ccy__caret" src="./assets/images/icon-chevron-down.svg" alt="" width="12" height="12">
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="converter__footer">
+      <p class="rate-line" id="rate-line" aria-live="polite">–</p>
+      <div class="converter__actions">
+        <button class="btn btn--ghost" type="button" id="fav-toggle" aria-pressed="false">
+          <img class="btn__icon btn__icon--star" src="./assets/images/icon-star.svg" alt="" width="16" height="16">
+          <img class="btn__icon btn__icon--star-on" src="./assets/images/icon-star-filled.svg" alt="" width="16" height="16">
+          <span class="btn__label-off">Favorite</span>
+          <span class="btn__label-on">Favorited</span>
+        </button>
+        <button class="btn btn--accent" type="submit" id="log-btn">Log conversion</button>
+      </div>
+    </div>
+  </form>
+
+  <!-- ============ Currency picker (popover) ============ -->
+  <div class="picker" id="picker" role="dialog" aria-modal="true" aria-label="Choose a currency" hidden>
+    <div class="picker__search">
+      <img src="./assets/images/icon-search.svg" alt="" width="16" height="16">
+      <input class="picker__input" id="picker-search" type="search"
+             placeholder="Search currencies..." autocomplete="off" aria-label="Search currencies">
+    </div>
+    <div class="picker__scroll" id="picker-results">
+      <!-- Dynamic: Popular + Other groups, or filtered results -->
+    </div>
+  </div>
+
+  <!-- ============ Tabs ============ -->
+  <div class="tabs">
+    <div class="tabs__list" role="tablist" aria-label="Market data">
+      <button class="tab" role="tab" id="tab-history" aria-controls="panel-history" aria-selected="true">History</button>
+      <button class="tab" role="tab" id="tab-compare" aria-controls="panel-compare" aria-selected="false" tabindex="-1">Compare</button>
+      <button class="tab" role="tab" id="tab-favorites" aria-controls="panel-favorites" aria-selected="false" tabindex="-1">
+        Favorites <span class="badge" id="badge-favorites" hidden>0</span>
+      </button>
+      <button class="tab" role="tab" id="tab-log" aria-controls="panel-log" aria-selected="false" tabindex="-1">
+        Log <span class="badge" id="badge-log" hidden>0</span>
+      </button>
+    </div>
+
+    <!-- ---- History panel ---- -->
+    <section class="panel" id="panel-history" role="tabpanel" aria-labelledby="tab-history" tabindex="0">
+      <div class="panel__top">
+        <dl class="stats">
+          <div class="stat"><dt>Open</dt><dd id="stat-open">–</dd></div>
+          <div class="stat"><dt>Last</dt><dd id="stat-last">–</dd></div>
+          <div class="stat"><dt>Change</dt><dd id="stat-change">–</dd></div>
+          <div class="stat"><dt>% change</dt><dd id="stat-pct">–</dd></div>
+        </dl>
+        <div class="ranges" role="group" aria-label="Chart range">
+          <button class="range" type="button" data-range="1d">1d</button>
+          <button class="range" type="button" data-range="1w">1w</button>
+          <button class="range is-active" type="button" data-range="1m" aria-pressed="true">1m</button>
+          <button class="range" type="button" data-range="3m">3m</button>
+          <button class="range" type="button" data-range="1y">1y</button>
+          <button class="range" type="button" data-range="5y">5y</button>
+        </div>
+      </div>
+
+      <figure class="chart" id="chart-wrap">
+        <figcaption class="chart__head">
+          <span class="chart__pair" id="chart-pair">USD/EUR</span>
+          <span class="chart__meta" id="chart-meta">–</span>
+        </figcaption>
+        <div class="chart__canvas-wrap">
+          <canvas id="chart" aria-label="Rate history chart" role="img"></canvas>
+        </div>
+        <div class="state state--error" id="chart-error" hidden>
+          <p class="state__title">No chart data available</p>
+          <p class="state__body" id="chart-error-body">We couldn't load rate history right now. This usually clears up in a minute.</p>
+        </div>
+      </figure>
+    </section>
+
+    <!-- ---- Compare panel ---- -->
+    <section class="panel" id="panel-compare" role="tabpanel" aria-labelledby="tab-compare" tabindex="0" hidden>
+      <header class="panel__head">
+        <h2 class="panel__title">Multi-currency</h2>
+        <p class="panel__sub"><span id="compare-summary">–</span> · <span id="compare-count">0 pairs</span></p>
+      </header>
+      <ul class="rows" id="compare-list"></ul>
+      <div class="state" id="compare-empty" hidden>
+        <p class="state__title">No comparison available</p>
+        <p class="state__body">Enter an amount in Send above to see what your money is worth in other currencies.</p>
+      </div>
+    </section>
+
+    <!-- ---- Favorites panel ---- -->
+    <section class="panel" id="panel-favorites" role="tabpanel" aria-labelledby="tab-favorites" tabindex="0" hidden>
+      <header class="panel__head">
+        <h2 class="panel__title">Pinned pairs</h2>
+        <p class="panel__sub" id="favorites-count">0 favorites</p>
+      </header>
+      <ul class="rows" id="favorites-list"></ul>
+      <div class="state" id="favorites-empty" hidden>
+        <p class="state__title">No pinned pairs yet</p>
+        <p class="state__body">Pin a pair to track its rate here. Tap the star icon on any conversion or comparison row.</p>
+      </div>
+    </section>
+
+    <!-- ---- Log panel ---- -->
+    <section class="panel" id="panel-log" role="tabpanel" aria-labelledby="tab-log" tabindex="0" hidden>
+      <header class="panel__head">
+        <h2 class="panel__title">Conversion log</h2>
+        <p class="panel__sub" id="log-count">0 logged</p>
+        <button class="btn btn--ghost btn--sm" type="button" id="log-clear">Clear all</button>
+      </header>
+      <ul class="rows" id="log-list"></ul>
+      <div class="state" id="log-empty" hidden>
+        <p class="state__title">No conversions logged yet</p>
+        <p class="state__body">Every conversion is recorded here automatically when you tap Log conversion. Your log is private to this session and this browser.</p>
+      </div>
+    </section>
+  </div>
+
+</main>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

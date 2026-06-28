@@ -1,0 +1,39 @@
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../assets/fonts/jetbrains-mono/jetbrains-mono-variable.ttf") format("truetype");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+}
+
+h1, h2, h3 { font-weight: 600; line-height: 1.2; }
+
+/* Uppercase look applied via CSS, not markup (screen-reader friendly) */
+.app-header__meta,
+.ticker__label,
+.money__label,
+.converter__title,
+.tab,
+.stat dt,
+.panel__title,
+.range,
+.btn,
+.picker__group-title { text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* Visible, high-contrast focus for the dark UI */
+:focus-visible {
+  outline: var(--focus-w) solid var(--accent);
+  outline-offset: var(--focus-offset);
+  border-radius: var(--radius-sm);
+}
+:focus:not(:focus-visible) { outline: none; }
+
+.pos { color: var(--pos); }
+.neg { color: var(--neg); }
+.dim { color: var(--text-dim); }
